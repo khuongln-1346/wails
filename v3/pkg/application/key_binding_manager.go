@@ -62,6 +62,17 @@ func (kbm *KeyBindingManager) Process(accelerator string, window Window) bool {
 	return false
 }
 
+// claims reports whether Process would handle accelerator, without running
+// anything.
+func (kbm *KeyBindingManager) claims(accelerator string, window Window) bool {
+	kbm.app.keyBindingsLock.RLock()
+	callback := kbm.app.keyBindings[accelerator]
+	item := kbm.menuBindings[accelerator]
+	menu := kbm.app.applicationMenu
+	kbm.app.keyBindingsLock.RUnlock()
+	return callback != nil || (item != nil && !suppressesApplicationMenuItem(window, menu, item))
+}
+
 // KeyBinding represents a key binding with its accelerator and callback
 type KeyBinding struct {
 	Accelerator string

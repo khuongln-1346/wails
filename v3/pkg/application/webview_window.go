@@ -1794,6 +1794,25 @@ func (w *WebviewWindow) processKeyBinding(acceleratorString string) bool {
 	return globalApplication.KeyBinding.Process(acceleratorString, w)
 }
 
+// claimsKeyBinding reports whether processKeyBinding would run something for
+// acceleratorString, without running it, so a platform that queues key events
+// can tell the webview the key is taken (Linux GTK4).
+func (w *WebviewWindow) claimsKeyBinding(acceleratorString string) bool {
+	w.menuBindingsLock.RLock()
+	item := w.menuBindings[acceleratorString]
+	w.menuBindingsLock.RUnlock()
+	if item != nil {
+		return true
+	}
+	w.keyBindingsLock.RLock()
+	callback := w.keyBindings[acceleratorString]
+	w.keyBindingsLock.RUnlock()
+	if callback != nil {
+		return true
+	}
+	return globalApplication.KeyBinding.claims(acceleratorString, w)
+}
+
 func (w *WebviewWindow) HandleKeyEvent(acceleratorString string) {
 	if w.impl == nil || w.isDestroyed() {
 		return
